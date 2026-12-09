@@ -1,0 +1,93 @@
+name: office-network-lab
+
+# Two separate networks, like two VLANs in a small company:
+# office  10.20.10.0/24  PCs, they get their address from DHCP
+# servers 10.20.20.0/24  DNS, intranet and file server
+# The router sits in both and decides what may go from one to the other.
+# Docker only hands out addresses from the small ip_range, the rest is free for DHCP and static IPs.
+networks:
+  office:
+    ipam:
+      config:
+        - subnet: 10.20.10.0/24
+          ip_range: 10.20.10.0/26
+  servers:
+    ipam:
+      config:
+        - subnet: 10.20.20.0/24
+          ip_range: 10.20.20.0/26
+
+services:
+  router:
+    build: ./router
+    hostname: router
+    cap_add: [NET_ADMIN]
+    sysctls:
+      net.ipv4.ip_forward: 1
+    networks:
+      office:
+        ipv4_address: 10.20.10.254
+      servers:
+        ipv4_address: 10.20.20.254
+
+  dhcp:
+    build: ./dhcp
+    hostname: dhcp
+    volumes:
+      - ./dhcp/kea-dhcp4.conf:/etc/kea/kea-dhcp4.conf:ro
+      - dhcp-leases:/var/lib/kea
+    networks:
+      office:
+        ipv4_address: 10.20.10.10
+
+  dns:
+    build: ./dns
+    hostname: dns
+    cap_add: [NET_ADMIN]
+    volumes:
+      - ./dns/named.conf:/etc/bind/named.conf:ro
+      - ./dns/zones:/etc/bind/zones:ro
+    networks:
+      servers:
+        ipv4_address: 10.20.20.10
+
+  intranet:
+    image: nginx:1.27-alpine
+    hostname: intranet
+    cap_add: [NET_ADMIN]
+    volumes:
+      - ./web/index.html:/usr/share/nginx/html/index.html:ro
+    # replies to the office have to go back through the router
+    command: sh -c "ip route add 10.20.10.0/24 via 10.20.20.254 && exec nginx -g 'daemon off;'"
+    networks:
+      servers:
+        ipv4_address: 10.20.20.20
+
+  files:
+    build: ./files
+    hostname: files
+    cap_add: [NET_ADMIN]
+    networks:
+      servers:
+        ipv4_address: 10.20.20.30
+
+  pc1:
+    build: ./client
+    hostname: pc1
+    cap_add: [NET_ADMIN]
+    depends_on: [dhcp, router]
+    networks:
+      - office
+
+  # pc2 has a fixed MAC address, the DHCP server has a reservation for it
+  pc2:
+    build: ./client
+    hostname: pc2
+    cap_add: [NET_ADMIN]
+    depends_on: [dhcp, router]
+    networks:
+      office:
+        mac_address: "02:42:0a:14:0a:32"
+
+volumes:
+  dhcp-leases:
