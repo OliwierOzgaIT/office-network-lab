@@ -1,0 +1,15 @@
+$TTL 300
+@       IN  SOA dns.company.lan. admin.company.lan. (
+                2026120601 ; serial, change it after every edit
+                3600       ; refresh
+                600        ; retry
+                86400      ; expire
+                300 )      ; negative answers are cached for 5 minutes
+        IN  NS  dns.company.lan.
+
+dns         IN  A      10.20.20.10
+intranet    IN  A      10.20.20.20
+files       IN  A      10.20.20.30
+router      IN  A      10.20.10.254
+pc2         IN  A      10.20.10.50
+www         IN  CNAME  intranet

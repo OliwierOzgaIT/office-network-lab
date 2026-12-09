@@ -1,0 +1,5 @@
+FROM alpine:3.20
+RUN apk add --no-cache bind bind-tools iproute2
+COPY start.sh /start.sh
+RUN chmod +x /start.sh
+CMD ["/start.sh"]

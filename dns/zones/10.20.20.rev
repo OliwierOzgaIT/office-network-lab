@@ -1,0 +1,8 @@
+$TTL 300
+@       IN  SOA dns.company.lan. admin.company.lan. (
+                2026120601 3600 600 86400 300 )
+        IN  NS  dns.company.lan.
+
+10      IN  PTR  dns.company.lan.
+20      IN  PTR  intranet.company.lan.
+30      IN  PTR  files.company.lan.
