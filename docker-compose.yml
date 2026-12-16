@@ -5,13 +5,21 @@ name: office-network-lab
 # servers 10.20.20.0/24  DNS, intranet and file server
 # The router sits in both and decides what may go from one to the other.
 # Docker only hands out addresses from the small ip_range, the rest is free for DHCP and static IPs.
+# trusted_host_interfaces: Docker on Linux drops packets that come to a container from another
+# Docker network. The router sends such packets, so each network trusts the bridge of the other one.
 networks:
   office:
+    driver_opts:
+      com.docker.network.bridge.name: br-office
+      com.docker.network.bridge.trusted_host_interfaces: br-servers
     ipam:
       config:
         - subnet: 10.20.10.0/24
           ip_range: 10.20.10.0/26
   servers:
+    driver_opts:
+      com.docker.network.bridge.name: br-servers
+      com.docker.network.bridge.trusted_host_interfaces: br-office
     ipam:
       config:
         - subnet: 10.20.20.0/24
