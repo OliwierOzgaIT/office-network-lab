@@ -25,11 +25,13 @@ networks:
         - subnet: 10.20.20.0/24
           ip_range: 10.20.20.0/26
 
+# NET_ADMIN lets a container change its own network: addresses, routes, firewall rules.
+# Only the containers that do that get it. The DHCP server works without it.
 services:
   router:
     build: ./router
     hostname: router
-    cap_add: [NET_ADMIN]
+    cap_add: [NET_ADMIN]   # firewall rules and NAT
     sysctls:
       net.ipv4.ip_forward: 1
     networks:
@@ -51,7 +53,7 @@ services:
   dns:
     build: ./dns
     hostname: dns
-    cap_add: [NET_ADMIN]
+    cap_add: [NET_ADMIN]   # adds the route back to the office
     volumes:
       - ./dns/named.conf:/etc/bind/named.conf:ro
       - ./dns/zones:/etc/bind/zones:ro
@@ -60,9 +62,9 @@ services:
         ipv4_address: 10.20.20.10
 
   intranet:
-    image: nginx:1.27-alpine
+    image: nginx:1.30.9-alpine
     hostname: intranet
-    cap_add: [NET_ADMIN]
+    cap_add: [NET_ADMIN]   # adds the route back to the office
     volumes:
       - ./web/index.html:/usr/share/nginx/html/index.html:ro
     # replies to the office have to go back through the router
@@ -74,7 +76,7 @@ services:
   files:
     build: ./files
     hostname: files
-    cap_add: [NET_ADMIN]
+    cap_add: [NET_ADMIN]   # adds the route back to the office
     networks:
       servers:
         ipv4_address: 10.20.20.30
@@ -82,7 +84,7 @@ services:
   pc1:
     build: ./client
     hostname: pc1
-    cap_add: [NET_ADMIN]
+    cap_add: [NET_ADMIN]   # the DHCP client sets the address and the default route
     depends_on: [dhcp, router]
     networks:
       - office
@@ -91,7 +93,7 @@ services:
   pc2:
     build: ./client
     hostname: pc2
-    cap_add: [NET_ADMIN]
+    cap_add: [NET_ADMIN]   # the DHCP client sets the address and the default route
     depends_on: [dhcp, router]
     networks:
       office:
