@@ -1,4 +1,4 @@
-FROM alpine:3.20
+FROM alpine:3.25.1
 RUN apk add --no-cache bind-tools curl tcpdump iproute2 netcat-openbsd
 COPY dhcp-event.sh /usr/local/bin/dhcp-event.sh
 COPY start.sh /start.sh
